@@ -1,0 +1,54 @@
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/preflight.css' layer(base);
+@import 'tailwindcss/utilities.css' source(none);
+@source './app';
+@import '@fontsource-variable/inter';
+@import '@fontsource/jetbrains-mono/600.css';
+
+@theme {
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  --color-primary: #4aa8ff;
+  --color-success: #4fd695;
+  --color-warning: #f0b44c;
+  --color-danger: #ff6169;
+  --color-scene: #ffffff;
+  --color-quiet: rgb(255 255 255 / 0.72);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@layer base {
+  /* A colour scheme makes FiveM paint an opaque background. */
+  html {
+    color-scheme: none !important;
+    /* 16px at 1080p */
+    font-size: clamp(11px, 1.4815vh, 40px);
+  }
+
+  html,
+  body {
+    height: 100%;
+    background: transparent;
+    overflow: clip;
+    user-select: none;
+  }
+  body {
+    color: var(--color-scene);
+    font-family: var(--font-sans);
+    text-shadow: 0 0 0.2rem rgb(0 0 0 / 0.75), 0 0.06rem 0.12rem rgb(0 0 0 / 0.7);
+  }
+
+  svg {
+    filter: drop-shadow(0 0 0.15rem rgb(0 0 0 / 0.75));
+  }
+}
+
+@keyframes knock {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}

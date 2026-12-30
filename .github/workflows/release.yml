@@ -1,0 +1,89 @@
+name: Release
+
+# Tags (v1.0.0) publish a release. Pushes to main and pull requests only build.
+
+on:
+  push:
+    branches: [main]
+    tags:
+      - 'v*'
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, e.g. 1.0.0'
+        required: true
+        type: string
+
+env:
+  RESOURCE: possible_drones
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+
+      - name: Build UI
+        working-directory: web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Version
+        id: version
+        env:
+          INPUT: ${{ inputs.version }}
+          REF: ${{ github.ref_name }}
+        run: |
+          VERSION="${INPUT:-$REF}"
+          VERSION="${VERSION#v}"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || VERSION="0.0.0-dev"
+          echo "VERSION=$VERSION" >> "$GITHUB_OUTPUT"
+          [[ "$VERSION" == *-* ]] && echo "PRERELEASE=true" >> "$GITHUB_OUTPUT" || echo "PRERELEASE=false" >> "$GITHUB_OUTPUT"
+
+      - name: Package
+        run: |
+          OUT="release/$RESOURCE"
+          mkdir -p "$OUT/web/dist"
+          cp -r bridge client server config install locales stream fxmanifest.lua README.md LICENSE "$OUT/"
+          cp -r web/dist/browser "$OUT/web/dist/"
+
+          sed -i -E "s/^version '.*'/version '${{ steps.version.outputs.VERSION }}'/" "$OUT/fxmanifest.lua"
+
+          find "$OUT/web/dist/browser" -type f \( -name '*.eot' -o -name '*.ttf' -o -name '*.woff' -o -name 'favicon.ico' \) -delete
+          sed -i '/favicon\.ico/d' "$OUT/web/dist/browser/index.html"
+
+          for file in fxmanifest.lua config/shared.lua config/server.lua client/init.lua server/init.lua locales/en.json stream/possible_drones.ytyp web/dist/browser/index.html; do
+            test -f "$OUT/$file" || { echo "::error::$file is missing from the release"; exit 1; }
+          done
+
+          (cd release && zip -qr "../$RESOURCE-${{ steps.version.outputs.VERSION }}.zip" "$RESOURCE")
+          unzip -l "$RESOURCE-${{ steps.version.outputs.VERSION }}.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.RESOURCE }}
+          path: release
+
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+        with:
+          tag_name: v${{ steps.version.outputs.VERSION }}
+          name: ${{ env.RESOURCE }} ${{ steps.version.outputs.VERSION }}
+          prerelease: ${{ steps.version.outputs.PRERELEASE }}
+          files: ${{ env.RESOURCE }}-${{ steps.version.outputs.VERSION }}.zip
+          generate_release_notes: true

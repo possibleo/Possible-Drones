@@ -1,0 +1,108 @@
+@if (show() && data(); as d) {
+  <main class="fixed inset-0 overflow-hidden">
+    <app-static-noise [amount]="noise()" />
+
+    @if (dead()) {
+      <div class="absolute inset-0 grid place-items-center bg-black/55">
+        <p class="text-[2rem] font-semibold tracking-[0.3em] uppercase">{{ text('ui_no_signal') }}</p>
+      </div>
+    } @else {
+      @if (throughLens()) {
+        <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_62%,rgb(0_0_0/0.42))]"></div>
+        <div class="absolute inset-x-[12%] inset-y-[15%] opacity-70">
+          <i class="absolute top-0 left-0 size-[1.75rem] border-t-2 border-l-2"></i>
+          <i class="absolute top-0 right-0 size-[1.75rem] border-t-2 border-r-2"></i>
+          <i class="absolute bottom-0 left-0 size-[1.75rem] border-b-2 border-l-2"></i>
+          <i class="absolute right-0 bottom-0 size-[1.75rem] border-r-2 border-b-2"></i>
+        </div>
+        <svg class="absolute top-1/2 left-1/2 size-[11rem] -translate-1/2" viewBox="-88 -88 176 176" fill="none" stroke="currentColor" stroke-width="2">
+          <circle r="4" />
+          <g [style.transform]="'rotate(' + d.roll + 'deg)'" class="transition-transform duration-75 ease-linear">
+            <path d="M-80 0h44M36 0h44M-36 0v7M36 0v7" />
+          </g>
+        </svg>
+      }
+
+      @for (id of [knock()]; track id) {
+        @if (id > 0) {
+          <div class="absolute inset-0 animate-[knock_450ms_ease-out_both] bg-danger/45"></div>
+        }
+      }
+
+      @if (d.view !== 'pilot') {
+        <div class="absolute top-[5%] left-1/2 h-[3.25rem] w-[25rem] -translate-x-1/2">
+          @for (mark of compass(); track mark.id) {
+            <div class="absolute top-0 flex -translate-x-1/2 flex-col items-center gap-[0.25rem]" [style.left.%]="mark.left" [style.opacity]="mark.fade">
+              <i class="w-px bg-current" [class]="mark.label ? 'h-[0.75rem]' : 'h-[0.45rem]'"></i>
+              <span class="text-[0.9rem] font-semibold">{{ mark.label }}</span>
+            </div>
+          }
+          <svg class="absolute -top-[1.3rem] size-[1.1rem] -translate-x-1/2 text-primary" [style.left.%]="homeMark()" viewBox="0 0 12 12" fill="currentColor">
+            <path d="M6 0 0 5.5h2V12h8V5.5h2z" />
+          </svg>
+          <span class="absolute top-[2.6rem] left-1/2 -translate-x-1/2 font-mono text-[1.15rem] tabular-nums">{{ whole(d.heading % 360).padStart(3, '0') }}°</span>
+        </div>
+      }
+
+      <div class="absolute top-[5%] right-[4%] flex items-center gap-[1.4rem] font-mono text-[1.15rem] tabular-nums">
+        @if (throughLens() && d.zoom > 1) {
+          <span>{{ d.zoom }}×</span>
+        }
+        <span class="flex items-end gap-[0.2rem]" [class.text-danger]="d.signal < 0.35">
+          @for (bar of [1, 2, 3, 4]; track bar) {
+            <i class="w-[0.3rem] bg-current shadow-[0_0_0.2rem_rgb(0_0_0/0.7)]" [style.height.rem]="0.25 + bar * 0.2" [style.opacity]="bar <= bars() ? 1 : 0.3"></i>
+          }
+        </span>
+        <span class="flex items-center gap-[0.5rem]" [class]="batteryTone()">
+          <svg class="h-[1rem] w-[2rem]" viewBox="0 0 32 16" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="1" y="1" width="26" height="14" rx="3" />
+            <path d="M30 5.5v5" stroke-linecap="round" />
+            <rect x="4" y="4" [attr.width]="20 * d.battery" height="8" rx="1" fill="currentColor" stroke="none" />
+          </svg>
+          {{ whole(d.battery * 100) }}%
+        </span>
+      </div>
+
+      @if (d.warning; as warning) {
+        <p class="absolute top-[17%] left-1/2 -translate-x-1/2 text-[1.35rem] font-semibold" [class]="urgent() ? 'text-danger' : 'text-warning'">
+          {{ text('ui_warn_' + warning) }}
+        </p>
+      } @else if (d.returning) {
+        <p class="absolute top-[17%] left-1/2 -translate-x-1/2 text-[1.35rem] font-semibold text-primary">{{ text('ui_returning') }}</p>
+      }
+
+      <div class="absolute inset-x-0 bottom-0 h-[11rem] bg-linear-to-t from-black/50 to-transparent"></div>
+      <dl class="absolute bottom-[5%] left-[4%] flex gap-[2.25rem]">
+        @for (reading of [
+          { label: text('ui_height'), value: d.height.toFixed(1), unit: 'm' },
+          { label: text('ui_speed'), value: whole(d.speed * 3.6), unit: 'km/h' },
+          { label: text('ui_distance'), value: whole(d.distance), unit: 'm' },
+        ]; track reading.unit + $index) {
+          <div class="min-w-[6rem]">
+            <dt class="text-[0.95rem] text-quiet">{{ reading.label }}</dt>
+            <dd class="font-mono text-[1.9rem] leading-tight tabular-nums">
+              {{ reading.value }}<span class="ml-[0.3rem] text-[1rem]">{{ reading.unit }}</span>
+            </dd>
+          </div>
+        }
+        @if (d.health < 100) {
+          <div class="min-w-[6rem]">
+            <dt class="text-[0.95rem] text-quiet">{{ text('ui_condition') }}</dt>
+            <dd class="font-mono text-[1.9rem] leading-tight tabular-nums" [class.text-danger]="d.health < 40">
+              {{ whole(d.health) }}<span class="ml-[0.3rem] text-[1rem]">%</span>
+            </dd>
+          </div>
+        }
+      </dl>
+
+      <ul class="absolute right-[4%] bottom-[5%] flex max-w-[66%] flex-wrap justify-end gap-x-[1.25rem] gap-y-[0.6rem]">
+        @for (hint of hints(); track hint.label) {
+          <li class="flex items-center gap-[0.5rem] text-[1rem]" [class.text-primary]="hint.on">
+            <kbd class="min-w-[1.75rem] rounded-[0.3rem] border border-current bg-black/45 px-[0.45rem] py-[0.1rem] text-center font-mono text-[0.9rem]">{{ hint.key }}</kbd>
+            {{ hint.label }}
+          </li>
+        }
+      </ul>
+    }
+  </main>
+}
