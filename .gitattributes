@@ -1,5 +1,0 @@
-# Kept out of GitHub's automatic "Source code" downloads. The real release is possible_drones-<version>.zip.
-.github export-ignore
-.gitattributes export-ignore
-*.ydr binary
-*.ytyp binary
